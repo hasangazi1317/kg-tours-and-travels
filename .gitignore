@@ -1,0 +1,10 @@
+/dist/
+.env*
+.dev.vars*
+.npmrc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+.wrangler/

@@ -1,0 +1,19 @@
+# KG Tours & Travels
+
+> KG Tours & Travels provides Hajj and Umrah travel packages, with departures listed from Mumbai, Delhi and Ahmedabad.
+
+Use the public site for package comparisons and office contact information. Prices and availability can change. Confirm current terms with the booking desk before relying on an estimate.
+
+## Public information
+
+- [Hajj 2027 packages](/#packages): Bronze HT-100 and Silver HT-06 (38 nights), and Gold HT-04 (20 nights).
+- [Bronze HT-100](/#package-bronze): Bronze dates, listed price, hotel and campsite details.
+- [Silver HT-06](/#package-silver): Silver dates, listed price, hotel and campsite details.
+- [Gold HT-04](/#package-gold): Gold dates, listed price, hotel and campsite details.
+- [Travel plan](/#journey): Journey stages and accommodation overview.
+- [Compare packages](/#compare): Side-by-side package details.
+- [Cost estimator](/#estimator): Indicative price based on selected options.
+- [Umrah enquiries](/#umrah): Umrah travel information.
+- [Booking questions](/#booking-faq): Direct answers on costs, departure airports, shifting itineraries and booking.
+- [Booking and contact](/#contact): Call or open WhatsApp to request current availability and final terms. An enquiry is the first step in booking.
+- [Website privacy notice](/#privacy): Information about website data and analytics choices.
