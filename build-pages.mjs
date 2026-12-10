@@ -148,11 +148,11 @@ files.set('index.html', index
   .replace('data-ga-id=""', 'data-ga-id="' + (origin ? gaId : '') + '"'));
 
 if (origin) {
-  files.set('robots.txt', files.get('robots.txt').toString('utf8').trimEnd() + '\nSitemap: ' + origin + '/sitemap.xml\n');
+  files.set('robots.txt', files.get('robots.txt').toString('utf8').replace(/^Sitemap: .*$/m, () => 'Sitemap: ' + origin + '/sitemap.xml'));
   files.set('llms.txt', files.get('llms.txt').toString('utf8').replaceAll('](/', '](' + origin + '/'));
-  files.set('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    '  <url><loc>' + origin + '/</loc></url>\n</urlset>\n');
+  const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
+  const sitemapOrigin = origin.replaceAll('&', '&amp;');
+  files.set('sitemap.xml', sitemap.replace(/<loc>https:\/\/[^/<]+/g, () => '<loc>' + sitemapOrigin));
 } else {
   files.set('robots.txt', 'User-agent: *\nDisallow: /\n');
 }

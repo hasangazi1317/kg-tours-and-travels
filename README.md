@@ -15,6 +15,8 @@ The production build loads Tag Manager container `GTM-TZDG5RC8` after analytics 
 
 ### Search and AI discovery
 
+The repository root `sitemap.xml` lists the live homepage. Set production `SITE_URL` to `https://kgtoursandtravels.com`. The build writes the resolved sitemap to `dist/sitemap.xml` and links to it from `dist/robots.txt`. Publish `dist` as the static assets directory.
+
 The build renders all Hajj package cards into the initial HTML and generates canonical metadata and structured data from the production origin. The website includes a static package comparison, booking answers and public contact paths. Update package data in `packages.mjs` and check the corresponding comparison table and itinerary copy in `index.html` together. The booking desk should verify dates, prices and inclusions before publishing changes.
 
 After deployment, inspect the canonical URL in Search Console and Bing Webmaster Tools and confirm the sitemap points to the production origin. Check the homepage HTML with JavaScript disabled. Use Search Console and Bing AI Performance for visibility checks where the accounts expose those reports.
