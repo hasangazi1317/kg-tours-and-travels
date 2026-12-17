@@ -1,7 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KG_DATA, formatINR, renderPackageCards } from './packages.mjs';
+import { AHMEDABAD_FLIGHT_SURCHARGE, KG_DATA, STARTING_PRICE, formatINR, renderComparisonRows, renderPackageCards, renderPackageOptions } from './packages.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const output = join(root, 'dist');
@@ -96,7 +96,7 @@ function structuredData(origin) {
               '@id': url,
               url,
               name: pkg.name + ' (' + pkg.code + ') — Hajj 2027',
-              description: pkg.nights + ' shifting Hajj package. The listed starting price is based on room sharing.',
+              description: pkg.nights + ' · ' + pkg.tourType + ' Hajj package. The starting price is per person before GST and TCS.',
               image: new URL(pkg.img, home).href,
               provider: organization,
               offers: {
@@ -120,10 +120,7 @@ function structuredData(origin) {
 }
 
 const index = files.get('index.html').toString('utf8');
-const startingPrice = Math.min(...KG_DATA.map((pkg) => pkg.rooms[0].price));
-const priceAnswer = 'The listed Hajj 2027 starting prices are ' + new Intl.ListFormat('en-IN').format(
-  KG_DATA.map((pkg) => pkg.name + ' ' + formatINR(pkg.rooms[0].price))
-) + '.';
+const priceAnswer = 'The brochure lists ' + KG_DATA.length + ' Hajj packages of 12 to 38 nights, starting at ' + formatINR(STARTING_PRICE) + '.';
 const metadata = origin ? [
   '<link rel="canonical" href="' + origin + '/">',
   '<meta property="og:url" content="' + origin + '/">',
@@ -137,13 +134,12 @@ const metadata = origin ? [
 files.set('index.html', index
   .replace('<!-- production-metadata -->', () => metadata.join('\n  '))
   .replace('<!-- package-cards -->', () => renderPackageCards(KG_DATA))
-  .replace(/<!-- starting-price -->.*?<!-- \/starting-price -->/, () => formatINR(startingPrice))
+  .replace(/<!-- ahmedabad-surcharge -->.*?<!-- \/ahmedabad-surcharge -->/, () => formatINR(AHMEDABAD_FLIGHT_SURCHARGE))
+  .replace(/<!-- starting-price -->.*?<!-- \/starting-price -->/, () => formatINR(STARTING_PRICE))
   .replace(/<!-- package-price-answer -->.*?<!-- \/package-price-answer -->/, () => priceAnswer)
-  .replace(/<!-- comparison-prices -->.*?<!-- \/comparison-prices -->/, () => KG_DATA.map((pkg) => {
-    const room = pkg.rooms[0];
-    const highlight = pkg.featured ? ' class="col-highlight"' : '';
-    return '<td' + highlight + '><strong>' + formatINR(room.price) + '</strong> (' + room.label + ')</td>';
-  }).join(''))
+  .replace('<!-- package-comparison -->', () => renderComparisonRows())
+  .replace('<!-- estimator-package-options -->', () => renderPackageOptions())
+  .replace('<!-- callback-package-options -->', () => renderPackageOptions())
   .replace('data-gtm-id=""', 'data-gtm-id="' + (origin ? gtmId : '') + '"')
   .replace('data-ga-id=""', 'data-ga-id="' + (origin ? gaId : '') + '"'));
 

@@ -1,4 +1,7 @@
-import { KG_DATA, formatINR, renderPackageCards, WA_NUMBER } from './packages.mjs';
+import {
+  KG_DATA, QURBANI_PRICE, WA_NUMBER, ZONE_TWO_CAMP, calculateHajjEstimate, formatINR,
+  renderComparisonRows, renderPackageCards, renderPackageOptions,
+} from './packages.mjs';
 
 // Render Packages
 const packagesGrid = document.getElementById('packagesGrid');
@@ -25,15 +28,24 @@ function renderPackages(filter = 'all', useBuiltCards = false) {
 }
 renderPackages('all', Boolean(packagesGrid.querySelector('.pkg-card')));
 
-document.querySelectorAll('.f-tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.f-tab').forEach((target) => {
-      const selected = target === tab;
-      target.classList.toggle('active', selected);
-      target.setAttribute('aria-pressed', String(selected));
-    });
-    renderPackages(tab.dataset.filter);
+const packageFilters = document.querySelectorAll('.f-tab');
+function selectPackageFilter(filter) {
+  packageFilters.forEach((tab) => {
+    const selected = tab.dataset.filter === filter;
+    tab.classList.toggle('active', selected);
+    tab.setAttribute('aria-pressed', String(selected));
   });
+  renderPackages(filter);
+}
+packageFilters.forEach((tab) => {
+  tab.addEventListener('click', () => selectPackageFilter(tab.dataset.filter));
+});
+
+const packageComparison = document.getElementById('packageComparison');
+if (!packageComparison.rows.length) packageComparison.innerHTML = renderComparisonRows();
+packageComparison.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href^="#package-"]');
+  if (link && !document.getElementById(link.hash.slice(1))) selectPackageFilter('all');
 });
 
 // Journey Phase Switcher
@@ -58,23 +70,26 @@ const estAirline = document.getElementById('estAirline');
 const estPax = document.getElementById('estPax');
 const estQurbani = document.getElementById('estQurbani');
 
-estPkg.innerHTML = KG_DATA.map((p) => `<option value="${p.id}" ${p.id === 'silver' ? 'selected' : ''}>${p.name} (${p.code})</option>`).join('');
+const callbackPackage = document.getElementById('cbPkg');
+if (!estPkg.options.length) estPkg.innerHTML = renderPackageOptions();
+if (callbackPackage.options.length === 1) {
+  callbackPackage.insertAdjacentHTML('afterbegin', renderPackageOptions());
+  callbackPackage.selectedIndex = 0;
+}
 
 function populateOptionsForPkg() {
   const p = KG_DATA.find((x) => x.id === estPkg.value);
   estRoom.innerHTML = p.rooms.map((r, i) => `<option value="${i}">${r.label} (${formatINR(r.price)})</option>`).join('');
   if (p.upgrades.length) {
     estUpgWrap.style.display = 'flex';
-    estUpg.innerHTML = p.upgrades.map((u, i) => `<option value="${i}">${u.label}</option>`).join('');
+    estUpg.innerHTML = p.upgrades.map((u, i) => `<option value="${i}">${u.label}${u.extra ? ' (+' + formatINR(u.extra) + ')' : ''}</option>`).join('');
   } else {
     estUpgWrap.style.display = 'none';
     estUpg.innerHTML = '';
   }
-  estCamp.innerHTML = `
-    <option value="0">${p.campBase} (Included)</option>
-    <option value="${p.campUp}">Zone-II, Category-1 Mina Camp(+${formatINR(p.campUp)})</option>
-  `;
-  estAirline.innerHTML = p.airlines.map((a, i) => `<option value="${i}">${a.label}</option>`).join('');
+  estCamp.replaceChildren(new Option(p.campBase + ' (included)', '0'));
+  if (p.campUp) estCamp.add(new Option(ZONE_TWO_CAMP + ' (+' + formatINR(p.campUp) + ')', p.campUp));
+  estAirline.innerHTML = p.airlines.map((a, i) => `<option value="${i}">${a.label}${a.extra ? ' (+' + formatINR(a.extra) + ')' : ' (included)'}</option>`).join('');
   updateEstimate();
 }
 
@@ -84,10 +99,11 @@ function updateEstimate() {
   const u = p.upgrades.length ? p.upgrades[Number(estUpg.value) || 0] : { label: 'None', extra: 0 };
   const campExtra = Number(estCamp.value) || 0;
   const air = p.airlines[Number(estAirline.value) || 0];
-  const qurb = estQurbani.checked ? p.qurbani : 0;
+  const qurb = estQurbani.checked ? QURBANI_PRICE : 0;
   const pax = Number(estPax.value) || 1;
-  const per = r.price + u.extra + campExtra + air.extra + qurb;
-  const total = per * pax;
+  const { subtotal, gst, tcs, perPerson, total } = calculateHajjEstimate(
+    r.price + u.extra + campExtra + air.extra + qurb, pax
+  );
 
   document.getElementById('estCode').textContent = `${p.code} · ${p.nights.toUpperCase()}`;
   document.getElementById('estTitle').textContent = p.name;
@@ -95,14 +111,17 @@ function updateEstimate() {
   document.getElementById('estBreakdown').innerHTML = `
     <div><span>Package Price (${r.label})</span><strong>${formatINR(r.price)}</strong></div>
     <div><span>Makkah 01 Upgrade</span><strong>${u.extra ? '+' + formatINR(u.extra) : 'Included'}</strong></div>
-    <div><span>Hajj Camp</span><strong>${campExtra ? '+' + formatINR(campExtra) : 'Cat-3 Included'}</strong></div>
+    <div><span>Hajj Camp</span><strong>${campExtra ? '+' + formatINR(campExtra) : 'Included'}</strong></div>
     <div><span>Flight Route</span><strong>${air.extra ? '+' + formatINR(air.extra) : 'Included'}</strong></div>
-    <div><span>Qurbani</span><strong>${qurb ? '+' + formatINR(qurb) : 'Not Included'}</strong></div>
+    <div><span>Qurbani</span><strong>${qurb ? '+' + formatINR(qurb) : 'Not selected'}</strong></div>
+    <div><span>Subtotal per person</span><strong>${formatINR(subtotal)}</strong></div>
+    <div><span>GST (5%)</span><strong>${formatINR(gst)}</strong></div>
+    <div><span>TCS (2%)</span><strong>${formatINR(tcs)}</strong></div>
   `;
-  document.getElementById('estPer').textContent = formatINR(per);
+  document.getElementById('estPer').textContent = formatINR(perPerson);
   document.getElementById('estTotal').textContent = formatINR(total);
 
-  const msg = `Assalamu Alaikum KG Tours & Travels, quote inquiry:\nPackage: ${p.name} (${p.code})\nRoom: ${r.label}\nAirline: ${air.label}\nPilgrims: ${pax}\nTotal Estimate: ${formatINR(total)}`;
+  const msg = `Assalamu Alaikum KG Tours & Travels, quote inquiry:\nPackage: ${p.name} (${p.code})\nRoom: ${r.label}\nMakkah room upgrade: ${u.label}\nMina camp: ${campExtra ? ZONE_TWO_CAMP : p.campBase}\nAirline: ${air.label}\nQurbani: ${qurb ? "Included in estimate" : "Not selected"}\nPilgrims: ${pax}\nGST per person (5%): ${formatINR(gst)}\nTCS per person (2%): ${formatINR(tcs)}\nTotal estimate including GST and TCS: ${formatINR(total)}`;
   document.getElementById('estWaBtn').href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
 }
 
@@ -120,17 +139,19 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   const p = KG_DATA.find((x) => x.id === btn.dataset.id);
   if (!p) return;
-  dCode.textContent = `${p.code} · ${p.badge}`;
+  dCode.textContent = `${p.code} · ${p.nights}`;
   dBody.innerHTML = `
     <h2 style="margin:0 0 6px;font-family:'Fraunces',serif;">${p.name}</h2>
-    <p style="margin:0 0 14px;color:#475569;">${p.subtitle} · ${p.dep} → ${p.arr}</p>
-    ${p.stays.map((s) => `<div class="d-block"><h4>${s.title}</h4><p>${s.text}</p></div>`).join('')}
+    <p style="margin:0 0 14px;color:#475569;">${p.tourType} · ${p.dep} → ${p.arr}</p>
+    ${p.stays.map((s) => `<div class="d-block"><h4>${s.title}</h4><p>${s.dates} · ${s.accommodation}${s.transport ? ' · ' + s.transport : ''}</p></div>`).join('')}
     <div class="d-block">
       <h4>Mina Camp, Qurbani &amp; Flights</h4>
-      <p style="margin-bottom:6px;">Camp: ${p.campBase} (Upgrade: Zone-II Cat-1 at ${formatINR(p.campUp)})</p>
-      <p style="margin-bottom:6px;">Qurbani Charge: ${formatINR(p.qurbani)}</p>
-      ${p.upgrades.length ? `<p style="margin-bottom:6px;">Makkah 01 Upgrades: Quad +₹20,000/- · Triple +₹40,000/- · Twin +₹95,000/-</p>` : ''}
-      <ul>${p.airlines.map((a) => `<li>${a.label}</li>`).join('')}</ul>
+      <p>Camp included: ${p.campBase}</p>
+      ${p.campUp ? `<p>Camp upgrade: ${ZONE_TWO_CAMP} (+${formatINR(p.campUp)} per person)</p>` : ''}
+      <p>Meal plan: ${p.meals}</p>
+      <p>Optional Qurbani: ${formatINR(QURBANI_PRICE)} per person</p>
+      ${p.upgrades.length ? `<p>Makkah room upgrades: ${p.upgrades.slice(1).map((upgrade) => upgrade.label + ' +' + formatINR(upgrade.extra)).join(' · ')}</p>` : ''}
+      <ul>${p.airlines.map((airline) => `<li>${airline.label} ${airline.extra ? '(+' + formatINR(airline.extra) + ')' : '(included)'}</li>`).join('')}</ul>
     </div>
   `;
   overlay.classList.add('open');
@@ -160,7 +181,8 @@ mainNav.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => m
 document.getElementById('callbackForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const fd = new FormData(e.target);
-  const text = `Assalamu Alaikum KG Tours & Travels, callback request from ${fd.get('name')} (${fd.get('phone')}) for ${fd.get('pkg')} departing ${fd.get('city')}.`;
+  const packageLabel = callbackPackage.selectedOptions[0].textContent;
+  const text = `Assalamu Alaikum KG Tours & Travels, callback request from ${fd.get('name')} (${fd.get('phone')}) for ${packageLabel} departing ${fd.get('city')}.`;
   document.getElementById('cbStatus').textContent = 'Opening WhatsApp with your details...';
   window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 });

@@ -420,7 +420,6 @@ html:not(.has-package-controls) .pkg-actions { grid-template-columns: 1fr; }
 .spec-table { width: 100%; min-width: 740px; border-collapse: collapse; font-size: 0.86rem; }
 .spec-table th, .spec-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--border); }
 .spec-table thead th { background: var(--soft); font-weight: 700; color: var(--ink); }
-.col-highlight { background: rgba(20, 107, 67, 0.05); }
 
 /* Estimator */
 .estimator-card {
@@ -446,9 +445,10 @@ html:not(.has-package-controls) .pkg-actions { grid-template-columns: 1fr; }
 .est-summary h4 { margin: 4px 0; font-size: 1.35rem; }
 .sum-dates { margin: 0 0 14px; font-size: 0.84rem; color: var(--muted); }
 .sum-breakdown { display: flex; flex-direction: column; gap: 7px; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 0.84rem; }
-.sum-breakdown div { display: flex; justify-content: space-between; }
+.sum-breakdown div { display: flex; justify-content: space-between; gap: 8px; }
+.sum-breakdown strong { flex-shrink: 0; text-align: right; }
 .sum-breakdown span { color: var(--muted); }
-.sum-final { display: flex; justify-content: space-between; align-items: flex-end; margin: 16px 0; }
+.sum-final { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: flex-end; margin: 16px 0; }
 .sum-final small { display: block; font-size: 0.72rem; color: var(--muted); }
 .sum-final strong { font-size: 1.2rem; }
 .emerald-total { color: var(--emerald); font-size: 1.5rem !important; }
