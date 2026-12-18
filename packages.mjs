@@ -63,13 +63,18 @@ function hajjPackage({
   code, tier, nights, travel, prices, sharing = roomLabels.quad, stays,
   shifting = false, mainStay = 0, meals = tier, upgradeRoom = false,
   zoneTwo = false, viaMumbai = false, saudia = false,
+  ahmedabadSurcharge = AHMEDABAD_FLIGHT_SURCHARGE,
 }) {
   const [dep, arr] = travelWindows[travel];
   const longTour = nights >= 36;
+  const ahmedabadFlight = {
+    label: ahmedabadSurcharge === AHMEDABAD_FLIGHT_SURCHARGE ? 'Ahmedabad return flight' : 'Flight from Ahmedabad',
+    extra: ahmedabadSurcharge,
+  };
   const airlines = [
     { label: viaMumbai ? 'Mumbai via flight' : 'Mumbai · Akasa or similar', extra: 0 },
     { label: 'Delhi · IndiGo or similar', extra: 10000 },
-    { label: 'Ahmedabad return flight', extra: AHMEDABAD_FLIGHT_SURCHARGE },
+    ahmedabadFlight,
   ];
   if (saudia) {
     airlines.push({ label: 'Mumbai · Saudia', extra: 40000 }, { label: 'Delhi · Saudia', extra: 30000 });
@@ -78,7 +83,7 @@ function hajjPackage({
     id: code.toLowerCase(), code, name: tier + ' Package', nights: nights + ' nights', dep, arr,
     durationType: longTour ? 'long' : 'short', tourType: shifting ? 'Shifting' : 'Non-shifting',
     rooms: prices.map((price, index) => ({ label: sharing[index], price })),
-    stays, mainHotel: stays[mainStay].accommodation, meals, airlines,
+    stays, mainHotel: stays[mainStay].accommodation, meals, airlines, ahmedabadFlight,
     campBase: zoneTwo ? ZONE_TWO_CAMP : 'Category 3 (Zone 5)',
     campUp: zoneTwo ? 0 : tier === 'Bronze' ? 116500 : 107500,
     upgrades: upgradeRoom ? roomUpgrades : [],
@@ -106,31 +111,37 @@ export const KG_DATA = [
   }),
   hajjPackage({
     code: 'HT-08', tier: 'Silver', nights: 19, travel: 'may19', sharing: roomLabels.fiveToSix,
+    ahmedabadSurcharge: 10000,
     prices: [646500, 659500, 692000, 757000], meals: 'Silver full board',
     stays: [makkah01(mayLongStay, hotel.azizia, 'Bus service'), lateMayMadina(hotel.ritz)],
   }),
   hajjPackage({
     code: 'HT-12', tier: 'Platinum', nights: 19, travel: 'may19', shifting: true, mainStay: 1,
+    ahmedabadSurcharge: 10000,
     prices: [768000, 804000, 875500], meals: 'Gold full board', upgradeRoom: true,
     stays: [makkah01(mayShiftStay, hotel.premiumAzizia, '5–6 sharing · No bus service'), makkah02('21–27 May 2027', hotel.safwa), lateMayMadina(hotel.ritz)],
   }),
   hajjPackage({
     code: 'HT-13', tier: 'Diamond', nights: 19, travel: 'may19', shifting: true, mainStay: 1,
+    ahmedabadSurcharge: 10000,
     prices: [919500, 984500, 1114000], meals: 'Gold full board', zoneTwo: true,
     stays: [makkah01(mayShiftStay, hotel.premiumAzizia, 'No bus service'), makkah02('21–27 May 2027', hotel.safwa), lateMayMadina(hotel.aqeeq)],
   }),
   hajjPackage({
     code: 'HT-14', tier: 'Platinum', nights: 19, travel: 'may19',
+    ahmedabadSurcharge: 10000,
     prices: [674500, 710000, 781000], meals: 'Gold full board',
     stays: [makkah01(mayLongStay, hotel.premiumAzizia, 'Bus service'), lateMayMadina(hotel.ritz)],
   }),
   hajjPackage({
     code: 'HT-02', tier: 'Gold', nights: 20, travel: 'may20', sharing: roomLabels.fourToFive,
+    ahmedabadSurcharge: 10000,
     prices: [862500, 892500, 1056500], meals: 'Gold full board',
     stays: [makkah01('3–14 May and 18–20 May 2027', hotel.snood), mayMadina(hotel.ritz)],
   }),
   hajjPackage({
     code: 'HT-04', tier: 'Gold', nights: 20, travel: 'may20', sharing: roomLabels.fourToFive, shifting: true,
+    ahmedabadSurcharge: 10000,
     prices: [735500, 752500, 812500], meals: 'Gold full board', upgradeRoom: true,
     stays: [makkah01('3–9 May 2027', hotel.snood), makkah02('9–14 May and 18–20 May 2027', hotel.azizia, '5–6 sharing · No bus service'), mayMadina(hotel.ritz)],
   }),
@@ -228,6 +239,9 @@ export function renderPackageCards(packages) {
           <ul class="pkg-stays-mini">
             <li><strong>Main Hotel Stay:</strong> ${p.mainHotel}</li>
             <li><strong>Camp:</strong> ${p.campBase} · <strong>Meals:</strong> ${p.meals}</li>
+            ${p.ahmedabadFlight.extra !== AHMEDABAD_FLIGHT_SURCHARGE
+              ? `<li><strong>${p.ahmedabadFlight.label}</strong> · ${formatINR(p.ahmedabadFlight.extra)} extra per person</li>`
+              : ''}
           </ul>
           <div class="pkg-actions">
             <button type="button" class="btn-soft open-dossier" data-track-button="package_${p.id}_travel_plan" data-id="${p.id}">Full Travel Plan</button>
